@@ -95,3 +95,23 @@ def test_suggestion_is_the_fixed_baseline_string():
     from matching import SUGGESTION
     assert run("I use React.", ["React"]).suggestion == SUGGESTION
     assert run("I use React.", []).suggestion == SUGGESTION
+
+
+def test_every_baseline_answer_says_method_baseline():
+    for skills in ([], ["React"], ["React", "Docker"], [" "]):
+        assert run("I use React daily.", skills).method == "baseline"
+
+
+def test_method_only_accepts_llm_or_baseline():
+    import pytest
+    from pydantic import ValidationError
+    from schemas import MatchResponse
+
+    ok = dict(score=0, matched_skills=[], missing_skills=[], suggestion="x")
+    assert MatchResponse(**ok, method="llm").method == "llm"
+    assert MatchResponse(**ok, method="baseline").method == "baseline"
+    for bad in ["gpt", "LLM", "", None]:
+        with pytest.raises(ValidationError):
+            MatchResponse(**ok, method=bad)
+    with pytest.raises(ValidationError):  # the field is required: a response without it is a bug
+        MatchResponse(**ok)

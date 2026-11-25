@@ -2,8 +2,9 @@
 
 Next.js equivalent: the zod schemas in lib/validation.ts.
 """
+from typing import Annotated, Literal
+
 from pydantic import BaseModel, ConfigDict, Field
-from typing import Annotated
 from pydantic import StringConstraints
 
 # One skill: at most 100 characters (defined at module level: inside the class Pydantic would read it as a field).
@@ -26,3 +27,5 @@ class MatchResponse(BaseModel):
     matched_skills: list[str]
     missing_skills: list[str]
     suggestion: str
+    # Which matcher produced this answer. Pydantic rejects any other value (TS: "llm" | "baseline").
+    method: Literal["llm", "baseline"]

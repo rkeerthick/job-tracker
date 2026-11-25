@@ -22,7 +22,8 @@ def test_match_returns_the_contract_shape():
     r = client.post("/match", json=body())
     assert r.status_code == 200
     d = r.json()
-    assert set(d) == {"score", "matched_skills", "missing_skills", "suggestion"}
+    assert set(d) == {"score", "matched_skills", "missing_skills", "suggestion", "method"}
+    assert d["method"] == "baseline"
     assert d["matched_skills"] == ["React", "TypeScript"]
     assert d["missing_skills"] == ["GraphQL", "Docker"]
     assert d["score"] == 50
@@ -66,3 +67,25 @@ def test_missing_skills_field_is_allowed_and_scores_zero():
 def test_unknown_request_fields_are_ignored_not_echoed():
     d = client.post("/match", json=body(userId=999, password="x")).json()
     assert "userId" not in d and "password" not in d
+
+
+def test_baseline_endpoint_has_the_same_contract_and_says_baseline():
+    r = client.post("/match/baseline", json=body())
+    assert r.status_code == 200
+    d = r.json()
+    assert set(d) == {"score", "matched_skills", "missing_skills", "suggestion", "method"}
+    assert d["method"] == "baseline"
+    assert d["matched_skills"] == ["React", "TypeScript"] and d["score"] == 50
+
+
+def test_baseline_endpoint_validates_like_match():
+    assert client.post("/match/baseline", json=body(resume_text="too short")).status_code == 422
+    assert client.post("/match/baseline", json=body(skills=["s"] * 31)).status_code == 422
+    assert client.post("/match/baseline", json={}).status_code == 422
+    assert client.get("/match/baseline").status_code == 405  # POST only
+
+
+def test_match_and_baseline_agree_for_now():
+    # Until /match is switched to the LLM version, both routes run the same keyword matcher.
+    for payload in [body(), body(skills=[]), body(skills=["react", "REACT", " "])]:
+        assert client.post("/match", json=payload).json() == client.post("/match/baseline", json=payload).json()

@@ -49,4 +49,4 @@ def match(req: MatchRequest) -> MatchResponse:
     # (12.5 -> 12 but 37.5 -> 38), which would make scores inconsistent for the evals.
     score = (200 * len(matched) + len(skills)) // (2 * len(skills)) if skills else 0
 
-    return MatchResponse(score=score, matched_skills=matched, missing_skills=missing, suggestion=SUGGESTION)
+    return MatchResponse(score=score, matched_skills=matched, missing_skills=missing, suggestion=SUGGESTION, method="baseline")
