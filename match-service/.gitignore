@@ -2,3 +2,6 @@
 __pycache__/
 .env
 .pytest_cache/
+
+# The root .gitignore ignores .env*; the placeholder file must still be committed.
+!.env.example
