@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Job Tracker",
   description: "Track your job applications",
-};
+ };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
