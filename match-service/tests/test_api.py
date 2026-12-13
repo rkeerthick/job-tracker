@@ -1,9 +1,25 @@
 """API-level tests: the real FastAPI app, called in-process (no server, no network)."""
+import json
+
+import pytest
 from fastapi.testclient import TestClient
 
-from main import app
+from llm import LLMError
+from main import app, get_call_model
 
 client = TestClient(app)
+
+
+def model_down(messages):
+    raise LLMError("model is down")
+
+
+@pytest.fixture(autouse=True)
+def no_real_model():
+    # Tests must never call Groq. By default the model "fails", so /match uses the baseline fallback.
+    app.dependency_overrides[get_call_model] = lambda: model_down
+    yield
+    app.dependency_overrides.clear()
 
 RESUME = "Frontend developer with 3 years of experience. Built apps with React, TypeScript and Next.js. Wrote tests with Jest."
 
@@ -85,7 +101,13 @@ def test_baseline_endpoint_validates_like_match():
     assert client.get("/match/baseline").status_code == 405  # POST only
 
 
-def test_match_and_baseline_agree_for_now():
-    # Until /match is switched to the LLM version, both routes run the same keyword matcher.
+def test_match_falls_back_to_the_baseline_when_the_model_fails():
     for payload in [body(), body(skills=[]), body(skills=["react", "REACT", " "])]:
         assert client.post("/match", json=payload).json() == client.post("/match/baseline", json=payload).json()
+
+
+def test_match_returns_the_llm_answer_when_the_model_works():
+    answer = {"score": 75, "matched_skills": ["React", "TypeScript", "GraphQL"], "missing_skills": ["Docker"], "suggestion": "Add Docker."}
+    app.dependency_overrides[get_call_model] = lambda: lambda messages: json.dumps(answer)
+    d = client.post("/match", json=body()).json()
+    assert d == {**answer, "method": "llm"}
