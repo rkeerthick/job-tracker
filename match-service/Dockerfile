@@ -10,6 +10,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 
 # Don't run as root (after COPY)
+# Don't run as root
 RUN useradd --create-home appuser
 USER appuser
 
